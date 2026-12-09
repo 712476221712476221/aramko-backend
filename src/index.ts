@@ -43,7 +43,10 @@ app.use(express.json());
 // Handle CORS:
 app.use(
   cors({
-    origin: env.frontend_url,
+    origin: [
+      env.frontend_url,
+      "https://aramko-marketplace.vercel.app"
+    ],
     credentials: true,
   }),
 );
