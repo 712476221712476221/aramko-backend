@@ -34,6 +34,9 @@ const mongoClientOptions = env.mongo_uri
 
 const app: express.Application = express();
 
+// Render is behind a reverse proxy; trust it for secure HTTPS cookies.
+app.set("trust proxy", 1);
+
 // Log requests to the console in a compact format:
 app.use(logger("dev"));
 
@@ -60,6 +63,13 @@ app.use(
     secret: env.session_secret,
     resave: false,
     saveUninitialized: false,
+    proxy: true,
+    cookie: {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    },
     store: MongoStore.create({
       mongoUrl: mongoUri,
       mongoOptions: mongoClientOptions,

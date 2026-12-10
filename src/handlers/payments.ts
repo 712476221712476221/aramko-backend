@@ -1,120 +1,319 @@
-import axios from "axios";
 import { Router } from "express";
+import { ObjectId } from "mongodb";
 import platformAPIClient from "../services/platformAPIClient";
 import "../types/session";
 
+function validId(value: any): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= 200;
+}
+
+function sameAmount(a: any, b: any): boolean {
+  const first = Number(a);
+  const second = Number(b);
+  return Number.isFinite(first) &&
+    Number.isFinite(second) &&
+    Math.abs(first - second) < 0.00000001;
+}
+
 export default function mountPaymentsEndpoints(router: Router) {
-  // handle the incomplete payment
-  router.post("/incomplete", async (req, res) => {
-    try {
-      const payment = req.body.payment;
-      const paymentId = payment.identifier;
-      const txid = payment.transaction && payment.transaction.txid;
-      const txURL = payment.transaction && payment.transaction._link;
-
-      /* 
-        Implement your logic here
-        e.g. verifying the payment, delivering the item to the user, etc...
-      */
-
-      const app = req.app;
-      const orderCollection = app.locals.orderCollection;
-      const order = await orderCollection.findOne({ pi_payment_id: paymentId });
-
-      if (!order) {
-        return res.status(400).json({ error: "not_found", message: "Order not found" });
-      }
-
-      const horizonResponse = await axios.create({ timeout: 20000 }).get(txURL);
-      const paymentIdOnBlock = horizonResponse.data.memo;
-
-      if (paymentIdOnBlock !== order.pi_payment_id) {
-        return res.status(400).json({ error: "mismatch", message: "Payment id doesn't match" });
-      }
-
-      await orderCollection.updateOne({ pi_payment_id: paymentId }, { $set: { txid, paid: true } });
-      await platformAPIClient.post(`/v2/payments/${paymentId}/complete`, { txid });
-      return res.status(200).json({ message: `Handled the incomplete payment ${paymentId}` });
-    } catch (err) {
-      console.error("Error handling incomplete payment:", err);
-      return res.status(500).json({ error: "internal_error", message: "Failed to handle incomplete payment" });
-    }
-  });
-
-  // approve the current payment
   router.post("/approve", async (req, res) => {
+    const user = req.session.currentUser;
+    if (!user?.uid) {
+      return res.status(401).json({ error: "Sign in required" });
+    }
+
+    const paymentId = req.body?.paymentId;
+    if (!validId(paymentId)) {
+      return res.status(400).json({ error: "Invalid payment ID" });
+    }
+
     try {
-      if (!req.session.currentUser) {
-        return res.status(401).json({ error: "unauthorized", message: "User needs to sign in first" });
+      const paymentResponse = await platformAPIClient.get(
+        `/v2/payments/${encodeURIComponent(paymentId)}`
+      );
+      const payment = paymentResponse.data;
+
+      if (payment.user_uid !== user.uid) {
+        return res.status(403).json({ error: "Payment user mismatch" });
       }
 
-      const app = req.app;
-      const paymentId = req.body.paymentId;
-      const currentPayment = await platformAPIClient.get(`/v2/payments/${paymentId}`);
-      const orderCollection = app.locals.orderCollection;
+      const productId = payment.metadata?.productId;
+      if (typeof productId !== "string" || !ObjectId.isValid(productId)) {
+        return res.status(400).json({ error: "Invalid product ID in payment" });
+      }
 
-      /* 
-        Implement your logic here 
-        e.g. creating an order record, reserve an item if the quantity is limited, etc...
-      */
+      const listingCollection = req.app.locals.listingCollection;
+      const orderCollection = req.app.locals.orderCollection;
 
-      await orderCollection.insertOne({
-        pi_payment_id: paymentId,
-        product_id: currentPayment.data.metadata.productId,
-        user: req.session.currentUser.uid,
-        txid: null,
-        paid: false,
-        cancelled: false,
-        created_at: new Date(),
+      if (!listingCollection || !orderCollection) {
+        return res.status(503).json({ error: "Database not ready" });
+      }
+
+      const listing = await listingCollection.findOne({
+        _id: new ObjectId(productId),
+        status: "active",
       });
 
-      await platformAPIClient.post(`/v2/payments/${paymentId}/approve`);
-      return res.status(200).json({ message: `Approved the payment ${paymentId}` });
-    } catch (err) {
-      console.error("Error approving payment:", err);
-      return res.status(500).json({ error: "internal_error", message: "Failed to approve payment" });
+      if (!listing) {
+        return res.status(404).json({ error: "Product not available" });
+      }
+
+      if (!sameAmount(payment.amount, listing.pricePi)) {
+        return res.status(400).json({ error: "Payment amount does not match product price" });
+      }
+
+      if (listing.sellerUid === user.uid) {
+        return res.status(400).json({ error: "You cannot buy your own listing" });
+      }
+
+      if (payment.status?.cancelled) {
+        return res.status(400).json({ error: "Payment was cancelled" });
+      }
+
+      let order = await orderCollection.findOne({ pi_payment_id: paymentId });
+
+      if (order) {
+        if (order.user !== user.uid || order.product_id !== productId) {
+          return res.status(409).json({ error: "Payment is already linked to another order" });
+        }
+        if (order.paid) {
+          return res.json({ message: "Payment already completed" });
+        }
+      } else {
+        await orderCollection.insertOne({
+          pi_payment_id: paymentId,
+          product_id: productId,
+          user: user.uid,
+          sellerUid: listing.sellerUid,
+          amount: listing.pricePi,
+          txid: null,
+          paid: false,
+          approved: false,
+          cancelled: false,
+          created_at: new Date(),
+        });
+      }
+
+      if (!payment.status?.developer_approved) {
+        await platformAPIClient.post(
+          `/v2/payments/${encodeURIComponent(paymentId)}/approve`
+        );
+      }
+
+      await orderCollection.updateOne(
+        { pi_payment_id: paymentId, user: user.uid },
+        { $set: { approved: true, updated_at: new Date() } }
+      );
+
+      return res.json({ message: "Payment approved" });
+    } catch (error: any) {
+      console.error("Payment approval failed:", error?.response?.data || error.message);
+      return res.status(502).json({ error: "Could not approve payment with Pi" });
     }
   });
 
-  // complete the current payment
   router.post("/complete", async (req, res) => {
+    const user = req.session.currentUser;
+    if (!user?.uid) {
+      return res.status(401).json({ error: "Sign in required" });
+    }
+
+    const paymentId = req.body?.paymentId;
+    const txid = req.body?.txid;
+
+    if (!validId(paymentId) || !validId(txid)) {
+      return res.status(400).json({ error: "Invalid payment ID or transaction ID" });
+    }
+
     try {
-      const app = req.app;
-      const paymentId = req.body.paymentId;
-      const txid = req.body.txid;
-      const orderCollection = app.locals.orderCollection;
+      const orderCollection = req.app.locals.orderCollection;
+      const listingCollection = req.app.locals.listingCollection;
 
-      /* 
-        Implement your logic here
-        e.g. verify the transaction, deliver the item to the user, etc...
-      */
+      if (!orderCollection || !listingCollection) {
+        return res.status(503).json({ error: "Database not ready" });
+      }
 
-      await orderCollection.updateOne({ pi_payment_id: paymentId }, { $set: { txid: txid, paid: true } });
-      await platformAPIClient.post(`/v2/payments/${paymentId}/complete`, { txid });
-      return res.status(200).json({ message: `Completed the payment ${paymentId}` });
-    } catch (err) {
-      console.error("Error completing payment:", err);
-      return res.status(500).json({ error: "internal_error", message: "Failed to complete payment" });
+      const order = await orderCollection.findOne({
+        pi_payment_id: paymentId,
+        user: user.uid,
+      });
+
+      if (!order) {
+        return res.status(404).json({ error: "Order not found for this user" });
+      }
+
+      if (order.paid) {
+        return res.json({ message: "Payment already completed" });
+      }
+
+      if (!order.approved) {
+        return res.status(400).json({ error: "Payment has not been approved" });
+      }
+
+      const paymentResponse = await platformAPIClient.get(
+        `/v2/payments/${encodeURIComponent(paymentId)}`
+      );
+      const payment = paymentResponse.data;
+
+      if (payment.user_uid !== user.uid ||
+          payment.metadata?.productId !== order.product_id ||
+          !sameAmount(payment.amount, order.amount)) {
+        return res.status(403).json({ error: "Payment verification failed" });
+      }
+
+      if (payment.status?.cancelled) {
+        return res.status(400).json({ error: "Payment was cancelled" });
+      }
+
+      const blockchainTxid = payment.transaction?.txid;
+      if (!blockchainTxid || blockchainTxid !== txid) {
+        return res.status(400).json({ error: "Transaction ID mismatch" });
+      }
+
+      const listing = await listingCollection.findOne({
+        _id: new ObjectId(order.product_id),
+      });
+
+      if (!listing || !sameAmount(listing.pricePi, order.amount)) {
+        return res.status(400).json({ error: "Product price verification failed" });
+      }
+
+      await platformAPIClient.post(
+        `/v2/payments/${encodeURIComponent(paymentId)}/complete`,
+        { txid }
+      );
+
+      await orderCollection.updateOne(
+        { pi_payment_id: paymentId, user: user.uid, paid: false },
+        {
+          $set: {
+            txid,
+            paid: true,
+            completed_at: new Date(),
+          },
+        }
+      );
+
+      return res.json({ message: "Payment completed" });
+    } catch (error: any) {
+      console.error("Payment completion failed:", error?.response?.data || error.message);
+      return res.status(502).json({ error: "Pi payment completion failed" });
     }
   });
 
-  // handle the cancelled payment
-  router.post("/cancelled_payment", async (req, res) => {
+  router.post("/incomplete", async (req, res) => {
+    const user = req.session.currentUser;
+    if (!user?.uid) {
+      return res.status(401).json({ error: "Sign in required" });
+    }
+
+    const paymentId = req.body?.payment?.identifier;
+    if (!validId(paymentId)) {
+      return res.status(400).json({ error: "Invalid incomplete payment" });
+    }
+
     try {
-      const app = req.app;
-      const paymentId = req.body.paymentId;
-      const orderCollection = app.locals.orderCollection;
+      const orderCollection = req.app.locals.orderCollection;
+      const listingCollection = req.app.locals.listingCollection;
 
-      /*
-        Implement your logic here
-        e.g. mark the order record to cancelled, etc...
-      */
+      if (!orderCollection || !listingCollection) {
+        return res.status(503).json({ error: "Database not ready" });
+      }
 
-      await orderCollection.updateOne({ pi_payment_id: paymentId }, { $set: { cancelled: true } });
-      return res.status(200).json({ message: `Cancelled the payment ${paymentId}` });
-    } catch (err) {
-      console.error("Error cancelling payment:", err);
-      return res.status(500).json({ error: "internal_error", message: "Failed to cancel payment" });
+      const order = await orderCollection.findOne({
+        pi_payment_id: paymentId,
+        user: user.uid,
+      });
+
+      if (!order) {
+        return res.status(404).json({ error: "Incomplete payment order not found" });
+      }
+
+      if (order.paid) {
+        return res.json({ message: "Payment already completed" });
+      }
+
+      const paymentResponse = await platformAPIClient.get(
+        `/v2/payments/${encodeURIComponent(paymentId)}`
+      );
+      const payment = paymentResponse.data;
+
+      if (payment.user_uid !== user.uid ||
+          payment.metadata?.productId !== order.product_id ||
+          !sameAmount(payment.amount, order.amount)) {
+        return res.status(403).json({ error: "Incomplete payment verification failed" });
+      }
+
+      const txid = payment.transaction?.txid;
+      if (!txid) {
+        return res.status(400).json({ error: "Payment has no blockchain transaction yet" });
+      }
+
+      const listing = await listingCollection.findOne({
+        _id: new ObjectId(order.product_id),
+      });
+
+      if (!listing || !sameAmount(listing.pricePi, order.amount)) {
+        return res.status(400).json({ error: "Product price verification failed" });
+      }
+
+      if (!payment.status?.developer_approved) {
+        await platformAPIClient.post(
+          `/v2/payments/${encodeURIComponent(paymentId)}/approve`
+        );
+      }
+
+      await platformAPIClient.post(
+        `/v2/payments/${encodeURIComponent(paymentId)}/complete`,
+        { txid }
+      );
+
+      await orderCollection.updateOne(
+        { pi_payment_id: paymentId, user: user.uid, paid: false },
+        { $set: { txid, paid: true, completed_at: new Date() } }
+      );
+
+      return res.json({ message: "Incomplete payment recovered" });
+    } catch (error: any) {
+      console.error("Incomplete payment recovery failed:", error?.response?.data || error.message);
+      return res.status(502).json({ error: "Could not recover incomplete payment" });
+    }
+  });
+
+  router.post("/cancelled_payment", async (req, res) => {
+    const user = req.session.currentUser;
+    if (!user?.uid) {
+      return res.status(401).json({ error: "Sign in required" });
+    }
+
+    const paymentId = req.body?.paymentId;
+    if (!validId(paymentId)) {
+      return res.status(400).json({ error: "Invalid payment ID" });
+    }
+
+    try {
+      const orderCollection = req.app.locals.orderCollection;
+      if (!orderCollection) {
+        return res.status(503).json({ error: "Database not ready" });
+      }
+
+      const result = await orderCollection.updateOne(
+        {
+          pi_payment_id: paymentId,
+          user: user.uid,
+          paid: false,
+        },
+        { $set: { cancelled: true, updated_at: new Date() } }
+      );
+
+      if (!result.matchedCount) {
+        return res.status(404).json({ error: "Order not found for this user" });
+      }
+
+      return res.json({ message: "Payment cancellation recorded" });
+    } catch (error: any) {
+      console.error("Payment cancellation failed:", error?.message);
+      return res.status(500).json({ error: "Could not record payment cancellation" });
     }
   });
 }

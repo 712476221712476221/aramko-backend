@@ -118,6 +118,22 @@ export default function mountUserEndpoints(router: Router) {
     }
   });
 
+  router.get("/me", (req, res) => {
+    const user = req.session.currentUser;
+
+    if (!user?.uid) {
+      return res.status(401).json({ error: "Not signed in" });
+    }
+
+    return res.status(200).json({
+      user: {
+        uid: user.uid,
+        username: user.username,
+        roles: user.roles || [],
+      },
+    });
+  });
+
   router.get("/signout", async (req, res) => {
     req.session.currentUser = null;
 
