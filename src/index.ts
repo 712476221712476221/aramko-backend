@@ -103,6 +103,10 @@ mountListingEndpoints(listingRouter);
 app.use("/listings", listingRouter);
 
 // Hello World page to check everything works:
+app.get("/health", (_, res) => {
+  res.status(200).json({ ok: true, time: new Date().toISOString() });
+});
+
 app.get("/", async (_, res) => {
   res.status(200).send({ message: "Hello, World!" });
 });
