@@ -134,7 +134,7 @@ export default function mountPaymentsEndpoints(router: Router) {
       const productId = payment.metadata?.productId;
 
       if (typeof productId !== "string" || !ObjectId.isValid(productId)) {
-        return res.status(400).json({ error: "Invalid product ID in payment" });
+        return res.status(400).json({ error: "Invalid product ID in payment });
       }
 
       const listingCollection = req.app.locals.listingCollection;
