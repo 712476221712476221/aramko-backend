@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aramko - السوق العالمي</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui;background:#f6f5ff;color:#222}
+header{background:#111;color:#fff;padding:16px;display:flex;justify-content:space-between}
+header b span{color:#ffd700}
+.banner{background:linear-gradient(90deg,#6a00ff,#ff00a8);color:#fff;padding:12px;text-align:center}
+.filters{padding:12px;text-align:center}
+.filters button{padding:10px 14px;margin:4px;border-radius:999px;border:1px solid #ddd;background:#fff;cursor:pointer}
+.filters button.active{background:#6a00ff;color:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;padding:16px}
+.card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 3px 12px #00000012}
+.card img{width:100%;height:190px;object-fit:cover;background:#eee}
+.in{padding:14px}
+.price{color:#6a00ff;font-weight:800;margin:10px 0}
+.card button{width:100%;padding:11px;margin-top:7px;border-radius:12px;border:0;cursor:pointer}
+.buy{background:#6a00ff;color:#fff}
+.order{background:#eee;color:#222}
+footer{text-align:center;padding:20px;background:#111;color:#fff}
+
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:12px 20px;border-radius:12px;z-index:9999;max-width:90%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:14px}
+.skeleton{animation:pulse 1.2s infinite;background:#eee;border-radius:12px;height:180px}
+@keyframes pulse{0%{opacity:.6}50%{opacity:1}100%{opacity:.6}}
+.auth small{color:#888;display:block;margin-top:8px}
+.product-card{transition:transform .15s}
+.product-card:hover{transform:translateY(-2px)}
+</style>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script><script>async function signInWithPi(){ try{ window.Pi.init({version:"2.0", sandbox:false}); const auth=await window.Pi.authenticate(["username","payments"], (pay)=>{}); const r=await fetch("https://aramko-backend-2.onrender.com/user/signin",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({authResult:auth})}); const d=await r.json(); if(r.ok){ document.getElementById("userInfo").textContent="مرحبا "+d.user.username; document.getElementById("sellBox").style.display="block"; alert("تم الدخول"); } else { alert("فشل الدخول"); } }catch(e){ alert("فشل الدخول: "+e.message); } } document.getElementById("piLogin").addEventListener("click", signInWithPi);</script></head>
+<body>
+
+<header>
+<b>Aramko <span>★</span></b>
+<span>🌍 السوق العالمي</span>
+</header>
+
+<div style="text-align:center;padding:12px;background:#fff;margin:12px;border-radius:12px"><button id="piLogin" style="padding:11px 22px;background:#6a00ff;color:#fff;border:0;border-radius:12px">تسجيل الدخول بـ Pi</button><div id="userInfo"></div></div><div class="banner">🎁 مرحباً بكم في Aramko | التسوق عبر شبكة Pi</div>
+
+<div class="filters">
+<button class="active" onclick="filterCat('all',this)">الكل</button>
+<button onclick="filterCat('car',this)">🚗 سيارات</button>
+<button onclick="filterCat('heavy',this)">🏗️ معدات</button>
+<button onclick="filterCat('estate',this)">🏠 عقارات</button>
+<button onclick="filterCat('women',this)">💄 الجمال والمرأة</button>
+<button onclick="filterCat('men',this)">👔 رجال</button>
+<button onclick="filterCat('kids',this)">🧒 أطفال</button>
+<button onclick="filterCat('home',this)">🏡 المنزل</button>
+<button onclick="filterCat('toys',this)">🧸 ألعاب</button>
+<button onclick="filterCat('electronics',this)">📱 إلكترونيات</button>
+<button onclick="filterCat('food',this)">🍎 غذاء</button>
+<button onclick="filterCat('falat',this)">🌾 منتجات الفلاة</button>
+</div>
+
+<div class="grid" id="products"></div><div id="sellBox" style="display:none;text-align:center;padding:16px;background:#fff;margin:16px;border-radius:12px"><h3>اعرض منتجك</h3><input id="f_title" placeholder="اسم المنتج" style="width:90%;padding:11px;margin:6px"><br><input id="f_price" type="number" placeholder="السعر بـ Pi" style="width:90%;padding:11px;margin:6px"><br><select id="f_country" style="width:90%;padding:11px;margin:6px"><option value="">اختر الدولة</option><option value="YE">اليمن</option><option value="SA">السعودية</option><option value="AE">الامارات</option><option value="QA">قطر</option><option value="KW">الكويت</option><option value="BH">البحرين</option><option value="OM">عمان</option><option value="JO">الاردن</option><option value="PS">فلسطين</option><option value="LB">لبنان</option><option value="SY">سوريا</option><option value="IQ">العراق</option><option value="EG">مصر</option><option value="LY">ليبيا</option><option value="TN">تونس</option><option value="DZ">الجزائر</option><option value="MA">المغرب</option><option value="MR">موريتانيا</option><option value="SD">السودان</option><option value="DJ">جيبوتي</option><option value="SO">الصومال</option><option value="KM">جزر القمر</option><option value="TR">تركيا</option><option value="IR">ايران</option><option value="AF">افغانستان</option><option value="PK">باكستان</option><option value="IN">الهند</option><option value="BD">بنغلاديش</option><option value="LK">سريلانكا</option><option value="NP">نيبال</option><option value="CN">الصين</option><option value="JP">اليابان</option><option value="KR">كوريا الجنوبية</option><option value="KP">كوريا الشمالية</option><option value="TW">تايوان</option><option value="HK">هونغ كونغ</option><option value="SG">سنغافورة</option><option value="MY">ماليزيا</option><option value="ID">اندونيسيا</option><option value="TH">تايلاند</option><option value="VN">فيتنام</option><option value="PH">الفلبين</option><option value="KH">كمبوديا</option><option value="LA">لاوس</option><option value="MM">ميانمار</option><option value="MN">منغوليا</option><option value="RU">روسيا</option><option value="UA">اوكرانيا</option><option value="BY">بيلاروسيا</option><option value="PL">بولندا</option><option value="DE">المانيا</option><option value="FR">فرنسا</option><option value="GB">بريطانيا</option><option value="IT">ايطاليا</option><option value="ES">اسبانيا</option><option value="PT">البرتغال</option><option value="NL">هولندا</option><option value="BE">بلجيكا</option><option value="CH">سويسرا</option><option value="AT">النمسا</option><option value="SE">السويد</option><option value="NO">النرويج</option><option value="DK">الدنمارك</option><option value="FI">فنلندا</option><option value="IS">ايسلندا</option><option value="IE">ايرلندا</option><option value="GR">اليونان</option><option value="CZ">التشيك</option><option value="SK">سلوفاكيا</option><option value="HU">المجر</option><option value="RO">رومانيا</option><option value="BG">بلغاريا</option><option value="HR">كرواتيا</option><option value="RS">صربيا</option><option value="BA">البوسنة</option><option value="AL">البانيا</option><option value="CA">كندا</option><option value="US">امريكا</option><option value="MX">المكسيك</option><option value="BR">البرازيل</option><option value="AR">الارجنتين</option><option value="CL">تشيلي</option><option value="CO">كولومبيا</option><option value="PE">بيرو</option><option value="VE">فنزويلا</option><option value="NG">نيجيريا</option><option value="KE">كينيا</option><option value="ET">اثيوبيا</option><option value="GH">غانا</option><option value="ZA">جنوب افريقيا</option><option value="AU">استراليا</option><option value="NZ">نيوزيلندا</option><option value="OTHER">أخرى</option></select><br><button onclick="createListing()" style="padding:12px 24px;background:#6a00ff;color:#fff;border:0;border-radius:12px">انشر منتجي</button></div><footer>Aramko © السوق العالمي على شبكة Pi</footer>
+
+<script>
+function filterCat(category, button) {
+  document.querySelectorAll('#products .card').forEach(card => {
+    card.style.display =
+      category === 'all' || card.dataset.cat === category ? '' : 'none';
+  });
+  document.querySelectorAll('.filters button').forEach(btn => btn.classList.remove('active'));
+  if (button) button.classList.add('active');
+}
+
+function payPi(product, amount) {
+  alert('الدفع الحقيقي عبر Pi لم يتم ربطه بهذه الصفحة بعد. لم يتم خصم أي Pi. المنتج: ' + product + ' — السعر: ' + amount + ' Pi');
+}
+
+function orderItem(product) {
+  alert('طلبك التجريبي: ' + product + '. لم يتم إرسال الطلب إلى الخادم بعد.');
+}
+async function loadProducts(){const g=document.getElementById("products"); const r=await fetch("https://aramko-backend-2.onrender.com/listings",{credentials:"include"}); const d=await r.json(); const items=d.listings||[]; if(items.length==0){g.innerHTML="<p style=text-align:center;padding:30px>المعرض فاضي. كن اول من يعرض منتجا!</p>"; return;} g.innerHTML=items.map(it=>"<div class=card><div class=in><b>"+it.title+"</b><p>"+it.category+" - "+(it.country||"")+"</p><div class=price>"+it.pricePi+" Pi</div><button class=buy onclick=payPi('"+it._id+"',"+it.pricePi+")>اشتري بـ Pi</button></div></div>").join("");} loadProducts();async function payPi(pid, amt){ try{ const pay=await window.Pi.createPayment({amount:Number(amt), memo:"Aramko", metadata:{productId:String(pid)}}, {onReadyForServerApproval: async (id)=>{ await fetch("https://aramko-backend-2.onrender.com/payments/approve",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({paymentId:id})}); }, onReadyForServerCompletion: async (id, txid)=>{ await fetch("https://aramko-backend-2.onrender.com/payments/complete",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({paymentId:id, txid:txid})}); alert("تم الدفع بنجاح"); loadProducts(); }, onCancel: ()=>alert("تم الغاء الدفع"), onError: (e)=>alert("خطأ: "+e.message)}); }catch(e){ alert("فشل الدفع: "+e.message); } }async function createListing(){ const t=document.getElementById("f_title").value; const pr=Number(document.getElementById("f_price").value); const co=document.getElementById("f_country").value; if(!co){ alert("اختر الدولة"); return; } if(t==""||pr<=0){ alert("اكتب الاسم والسعر"); return; } const r=await fetch("https://aramko-backend-2.onrender.com/listings",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:t, category:"Other Products", pricePi:pr, country:co, description:"", images:[]})}); if(r.ok){ alert("تم نشر منتجك"); loadProducts(); } else { alert("سجل دخول اولا"); } }async function signInWithPi(){ try{ window.Pi.init({version:"2.0", sandbox:false}); const auth=await window.Pi.authenticate(["username","payments"], (pay)=>{}); const r=await fetch("https://aramko-backend-2.onrender.com/user/signin",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({authResult:auth})}); const d=await r.json(); if(r.ok){ document.getElementById("userInfo").textContent="مرحبا "+d.user.username; document.getElementById("sellBox").style.display="block"; alert("تم الدخول"); } else { alert("فشل الدخول"); } }catch(e){ alert("فشل الدخول: "+e.message); } } document.getElementById("piLogin").addEventListener("click", signInWithPi);</script>
+
+</body>
+</html>
