@@ -30,7 +30,7 @@ footer{text-align:center;padding:20px;background:#111;color:#fff}
 .product-card{transition:transform .15s}
 .product-card:hover{transform:translateY(-2px)}
 </style>
-<script src="https://sdk.minepi.com/pi-sdk.js">async function signInWithPi(){ try{ window.Pi.init({version:"2.0", sandbox:false}); const auth=await window.Pi.authenticate(["username","payments"], (pay)=>{}); const r=await fetch("https://aramko-backend-2.onrender.com/user/signin",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({authResult:auth})}); const d=await r.json(); if(r.ok){ document.getElementById("userInfo").textContent="مرحبا "+d.user.username; document.getElementById("sellBox").style.display="block"; alert("تم الدخول"); } else { alert("فشل الدخول"); } }catch(e){ alert("فشل الدخول: "+e.message); } } document.getElementById("piLogin").addEventListener("click", signInWithPi);</script></head>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script><script>async function signInWithPi(){ try{ window.Pi.init({version:"2.0", sandbox:false}); const auth=await window.Pi.authenticate(["username","payments"], (pay)=>{}); const r=await fetch("https://aramko-backend-2.onrender.com/user/signin",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({authResult:auth})}); const d=await r.json(); if(r.ok){ document.getElementById("userInfo").textContent="مرحبا "+d.user.username; document.getElementById("sellBox").style.display="block"; alert("تم الدخول"); } else { alert("فشل الدخول"); } }catch(e){ alert("فشل الدخول: "+e.message); } } document.getElementById("piLogin").addEventListener("click", signInWithPi);</script></head>
 <body>
 
 <header>
