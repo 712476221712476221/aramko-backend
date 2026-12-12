@@ -1,0 +1,20 @@
+[1mdiff --git a/backend/src/environments.ts b/backend/src/environments.ts[m
+[1mindex 47b3bdd..1911954 100644[m
+[1m--- a/backend/src/environments.ts[m
+[1m+++ b/backend/src/environments.ts[m
+[36m@@ -19,6 +19,7 @@[m [minterface Environment {[m
+   session_secret: string;[m
+   pi_api_key: string;[m
+   platform_api_url: string;[m
+[32m+[m[32m  mongo_uri: string;[m
+   mongo_host: string;[m
+   mongo_db_name: string;[m
+   mongo_user: string;[m
+[36m@@ -31,6 +32,7 @@[m [mconst env: Environment = {[m
+   session_secret: process.env.SESSION_SECRET || "This is my session secret",[m
+   pi_api_key: process.env.PI_API_KEY || "",[m
+   platform_api_url: process.env.PLATFORM_API_URL || "",[m
+[32m+[m[32m  mongo_uri: process.env.MONGODB_URI || "",[m
+   mongo_host: process.env.MONGO_HOST || "localhost:27017",[m
+   mongo_db_name: process.env.MONGODB_DATABASE_NAME || "demo-app",[m
+   mongo_user: process.env.MONGODB_USERNAME || "",[m

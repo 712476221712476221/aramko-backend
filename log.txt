@@ -1,0 +1,13 @@
+nohup: ignoring input
+
+> app-platform-demo-backend@1.0.0 dev
+> ts-node-dev ./src/index.ts
+
+[INFO] 16:11:50 ts-node-dev ver. 2.0.0 (using ts-node ver. 10.9.2, typescript ver. 5.9.3)
+NODE_ENV: undefined
+Connected to MongoDB successfully.
+App platform demo app - Backend listening on port 8000!
+CORS config: configured to respond to a frontend hosted on http://localhost:3314
+[0mGET / [32m200[0m 15.209 ms - 27[0m
+[0mGET / [32m200[0m 47.321 ms - 27[0m
+[0mGET /favicon.ico [33m404[0m 20.933 ms - 150[0m

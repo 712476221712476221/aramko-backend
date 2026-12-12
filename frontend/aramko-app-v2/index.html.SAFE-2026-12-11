@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aramko - السوق العالمي</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui;background:#f6f5ff;color:#222}
+header{background:#111;color:#fff;padding:16px;display:flex;justify-content:space-between}
+header b span{color:#ffd700}
+.banner{background:linear-gradient(90deg,#6a00ff,#ff00a8);color:#fff;padding:12px;text-align:center}
+.filters{padding:12px;text-align:center}
+.filters button{padding:10px 14px;margin:4px;border-radius:999px;border:1px solid #ddd;background:#fff;cursor:pointer}
+.filters button.active{background:#6a00ff;color:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;padding:16px}
+.card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 3px 12px #00000012}
+.card img{width:100%;height:190px;object-fit:cover;background:#eee}
+.in{padding:14px}
+.price{color:#6a00ff;font-weight:800;margin:10px 0}
+.card button{width:100%;padding:11px;margin-top:7px;border-radius:12px;border:0;cursor:pointer}
+.buy{background:#6a00ff;color:#fff}
+.order{background:#eee;color:#222}
+footer{text-align:center;padding:20px;background:#111;color:#fff}
+
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:12px 20px;border-radius:12px;z-index:9999;max-width:90%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:14px}
+.skeleton{animation:pulse 1.2s infinite;background:#eee;border-radius:12px;height:180px}
+@keyframes pulse{0%{opacity:.6}50%{opacity:1}100%{opacity:.6}}
+.auth small{color:#888;display:block;margin-top:8px}
+.product-card{transition:transform .15s}
+.product-card:hover{transform:translateY(-2px)}
+</style>
+</head>
+<body>
+
+<header>
+<b>Aramko <span>★</span></b>
+<span>🌍 السوق العالمي</span>
+</header>
+
+<div class="banner">🎁 مرحباً بكم في Aramko | التسوق عبر شبكة Pi</div>
+
+<div class="filters">
+<button class="active" onclick="filterCat('all',this)">الكل</button>
+<button onclick="filterCat('car',this)">🚗 سيارات</button>
+<button onclick="filterCat('heavy',this)">🏗️ معدات</button>
+<button onclick="filterCat('estate',this)">🏠 عقارات</button>
+<button onclick="filterCat('women',this)">💄 الجمال والمرأة</button>
+<button onclick="filterCat('men',this)">👔 رجال</button>
+<button onclick="filterCat('kids',this)">🧒 أطفال</button>
+<button onclick="filterCat('home',this)">🏡 المنزل</button>
+<button onclick="filterCat('toys',this)">🧸 ألعاب</button>
+<button onclick="filterCat('electronics',this)">📱 إلكترونيات</button>
+<button onclick="filterCat('food',this)">🍎 غذاء</button>
+<button onclick="filterCat('falat',this)">🌾 منتجات الفلاة</button>
+</div>
+
+<div class="grid" id="products">
+
+<div class="card" data-cat="car">
+<img src="car.jpg" alt="سيارة" onerror="this.style.display='none'">
+<div class="in">
+<b>تويوتا لاندكروزر 2022</b>
+<p>أبيض • صنعاء</p>
+<div class="price">45,000 Pi</div>
+<button class="buy" onclick="payPi('تويوتا لاندكروزر 2022',45000)">ادفع بـ Pi</button>
+<button class="order" onclick="orderItem('تويوتا لاندكروزر 2022')">اطلب بدون دفع</button>
+</div></div>
+
+<div class="card" data-cat="heavy">
+<img src="excavator.jpg" alt="حفارة" onerror="this.style.display='none'">
+<div class="in">
+<b>بوكلين كاتربيلر 320</b>
+<p>2020 • للإيجار</p>
+<div class="price">500 Pi / يوم</div>
+<button class="buy" onclick="payPi('بوكلين كاتربيلر 320',500)">ادفع الإيجار بـ Pi</button>
+<button class="order" onclick="orderItem('بوكلين كاتربيلر 320')">اطلب بدون دفع</button>
+</div></div>
+
+<div class="card" data-cat="estate">
+<img src="https://picsum.photos/600/400?home1" alt="عقار">
+<div class="in">
+<b>فيلا فاخرة - حدة</b>
+<p>500م • 6 غرف</p>
+<div class="price">120,000 Pi</div>
+<button class="buy" onclick="payPi('فيلا فاخرة - حدة',120000)">ادفع بـ Pi</button>
+<button class="order" onclick="orderItem('فيلا فاخرة - حدة')">احجز معاينة</button>
+</div></div>
+
+<div class="card" data-cat="women">
+<img src="beauty.jpg" alt="منتج عناية" onerror="this.style.display='none'">
+<div class="in">
+<b>كريم العناية بالبشرة</b><p>الجمال ومستلزمات المرأة</p>
+<div class="price">45 Pi</div>
+<button class="buy" onclick="payPi('كريم العناية بالبشرة',45)">ادفع بـ Pi</button>
+</div></div>
+
+<div class="card" data-cat="women">
+<img src="women.jpg" alt="حقيبة نسائية" onerror="this.style.display='none'">
+<div class="in">
+<b>حقيبة نسائية فاخرة</b><p>مستلزمات المرأة</p>
+<div class="price">120 Pi</div>
+<button class="buy" onclick="payPi('حقيبة نسائية فاخرة',120)">ادفع بـ Pi</button>
+</div></div>
+
+<div class="card" data-cat="men">
+<img src="men.jpg" alt="ملابس رجال" onerror="this.style.display='none'">
+<div class="in">
+<b>ثوب رجالي فاخر</b><p>ملابس رجال</p>
+<div class="price">85 Pi</div>
+<button class="buy" onclick="payPi('ثوب رجالي فاخر',85)">ادفع بـ Pi</button>
+</div></div>
+
+<div class="card" data-cat="kids">
+<img src="kids.jpg" alt="ملابس أطفال" onerror="this.style.display='none'">
+<div class="in">
+<b>طقم أطفال</b><p>ملابس أطفال</p>
+<div class="price">40 Pi</div>
+<button class="buy" onclick="payPi('طقم أطفال',40)">ادفع بـ Pi</button>
+</div></div>
+
+<div class="card" data-cat="home">
+<img src="home.jpg" alt="أدوات منزلية" onerror="this.style.display='none'">
+<div class="in">
+<b>طقم أواني منزلية</b><p>أدوات منزلية</p>
+<div class="price">95 Pi</div>
+<button class="buy" onclick="payPi('طقم أواني منزلية',95)">ادفع بـ Pi</button>
+</div></div>
+
+<div class="card" data-cat="toys">
+<img src="toys.jpg" alt="ألعاب" onerror="this.style.display='none'">
+<div class="in">
+<b>سيارة لعبة للأطفال</b><p>ألعاب</p>
+<div class="price">30 Pi</div>
+<button class="buy" onclick="payPi('سيارة لعبة للأطفال',30)">ادفع بـ Pi</button>
+</div></div>
+
+<div class="card" data-cat="electronics">
+<img src="electronics.jpg" alt="إلكترونيات" onerror="this.style.display='none'">
+<div class="in">
+<b>سماعة بلوتوث</b><p>إلكترونيات</p>
+<div class="price">65 Pi</div>
+<button class="buy" onclick="payPi('سماعة بلوتوث',65)">ادفع بـ Pi</button>
+</div></div>
+
+<div class="card" data-cat="food">
+<img src="food.jpg" alt="مواد غذائية" onerror="this.style.display='none'">
+<div class="in">
+<b>سلة مواد غذائية</b><p>مواد غذائية</p>
+<div class="price">50 Pi</div>
+<button class="buy" onclick="payPi('سلة مواد غذائية',50)">ادفع بـ Pi</button>
+</div></div>
+
+<div class="card" data-cat="falat">
+<div class="in">
+<h3>منتجات الفلاة</h3>
+<p>منتجات الفلاة الأصلية</p>
+<div class="price">50 Pi</div>
+<button class="order" onclick="orderItem('منتجات الفلاة')">اطلب الآن</button>
+</div></div>
+
+</div>
+
+<footer>Aramko © السوق العالمي على شبكة Pi</footer>
+
+<script>
+function filterCat(category, button) {
+  document.querySelectorAll('#products .card').forEach(card => {
+    card.style.display =
+      category === 'all' || card.dataset.cat === category ? '' : 'none';
+  });
+  document.querySelectorAll('.filters button').forEach(btn => btn.classList.remove('active'));
+  if (button) button.classList.add('active');
+}
+
+function payPi(product, amount) {
+  alert('الدفع الحقيقي عبر Pi لم يتم ربطه بهذه الصفحة بعد. لم يتم خصم أي Pi. المنتج: ' + product + ' — السعر: ' + amount + ' Pi');
+}
+
+function orderItem(product) {
+  alert('طلبك التجريبي: ' + product + '. لم يتم إرسال الطلب إلى الخادم بعد.');
+}
+</script>
+
+</body>
+</html>

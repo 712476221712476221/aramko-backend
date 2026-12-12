@@ -1,0 +1,2 @@
+wc -l ~/demo/src/handlers/products.ts
+36 /data/data/com.termux/files/home/demo/src/handlers/products.ts
