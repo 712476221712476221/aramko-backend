@@ -2,7 +2,7 @@ import { Router, Request, Response } from "express";
 
 const PI_API = "https://api.minepi.com/v2";
 
-async function piCall(path: string, method: string, body?: any) {
+async function piCall(path: string, method: string, body?: any): Promise<any> {
   const res = await fetch(PI_API + path, {
     method,
     headers: {
@@ -11,44 +11,50 @@ async function piCall(path: string, method: string, body?: any) {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  const data = await res.json().catch(() => ({}));
+  const data: any = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || data.message || ("Pi API error " + res.status));
   }
   return data;
 }
 
-export async function approvePayment(req: Request, res: Response) {
+export async function approvePayment(req: Request, res: Response): Promise<void> {
   try {
     const paymentId = req.body.paymentId;
-    if (!paymentId) return res.status(400).json({ error: "paymentId required" });
+    if (!paymentId) {
+      res.status(400).json({ error: "paymentId required" });
+      return;
+    }
     await piCall("/payments/" + paymentId + "/approve", "POST");
-    return res.json({ success: true });
+    res.json({ success: true });
   } catch (e: any) {
-    return res.status(500).json({ error: e.message });
+    res.status(500).json({ error: e.message });
   }
 }
 
-export async function completePayment(req: Request, res: Response) {
+export async function completePayment(req: Request, res: Response): Promise<void> {
   try {
     const paymentId = req.body.paymentId;
     const txid = req.body.txid;
-    if (!paymentId || !txid) return res.status(400).json({ error: "paymentId and txid required" });
+    if (!paymentId || !txid) {
+      res.status(400).json({ error: "paymentId and txid required" });
+      return;
+    }
     await piCall("/payments/" + paymentId + "/complete", "POST", { txid });
-    return res.json({ success: true, listingActivated: true });
+    res.json({ success: true, listingActivated: true });
   } catch (e: any) {
-    return res.status(500).json({ error: e.message });
+    res.status(500).json({ error: e.message });
   }
 }
 
-export async function createPaymentRecord(req: Request, res: Response) {
+export async function createPaymentRecord(req: Request, res: Response): Promise<void> {
   const amount = req.body.amount;
   const memo = req.body.memo;
   const metadata = req.body.metadata;
-  return res.json({ success: true, amount: amount || 0.5, memo: memo || "Listing fee", metadata: metadata || {} });
+  res.json({ success: true, amount: amount || 0.5, memo: memo || "Listing fee", metadata: metadata || {} });
 }
 
-export default function mountPaymentsEndpoints(router: Router) {
+export default function mountPaymentsEndpoints(router: Router): void {
   router.post("/approve", approvePayment);
   router.post("/complete", completePayment);
   router.post("/create", createPaymentRecord);
