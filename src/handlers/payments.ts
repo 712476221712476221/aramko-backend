@@ -46,3 +46,9 @@ export async function createPaymentRecord(req: Request, res: Response) {
   const { amount, memo, metadata } = req.body;
   return res.json({ success: true, amount: amount || 0.5, memo: memo || 'Listing fee', metadata: metadata || {} });
 }
+
+export default function mountPaymentsEndpoints(router: any) {
+  router.post('/approve', approvePayment);
+  router.post('/complete', completePayment);
+  router.post('/create', createPaymentRecord);
+}
