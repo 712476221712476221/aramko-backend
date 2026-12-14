@@ -1,28 +1,28 @@
-import { Request, Response } from 'express';
+import { Router, Request, Response } from "express";
 
-// Pi Mainnet - Real Payments
-// يقبل أي منتج، وأي مبلغ، ما يرفض 0.5 Pi
-
-const PI_API = 'https://api.minepi.com/v2';
+const PI_API = "https://api.minepi.com/v2";
 
 async function piCall(path: string, method: string, body?: any) {
   const res = await fetch(PI_API + path, {
     method,
     headers: {
-      'Authorization': `Key ${process.env.PI_API_KEY || ''}`,
-      'Content-Type': 'application/json',
+      "Authorization": "Key " + (process.env.PI_API_KEY || ""),
+      "Content-Type": "application/json",
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  return res.json();
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || data.message || ("Pi API error " + res.status));
+  }
+  return data;
 }
 
 export async function approvePayment(req: Request, res: Response) {
   try {
-    const { paymentId } = req.body;
-    if (!paymentId) return res.status(400).json({ error: 'paymentId required' });
-    // موافقة على الدفع في Pi
-    await piCall(`/payments/${paymentId}/approve`, 'POST');
+    const paymentId = req.body.paymentId;
+    if (!paymentId) return res.status(400).json({ error: "paymentId required" });
+    await piCall("/payments/" + paymentId + "/approve", "POST");
     return res.json({ success: true });
   } catch (e: any) {
     return res.status(500).json({ error: e.message });
@@ -31,10 +31,10 @@ export async function approvePayment(req: Request, res: Response) {
 
 export async function completePayment(req: Request, res: Response) {
   try {
-    const { paymentId, txid } = req.body;
-    if (!paymentId || !txid) return res.status(400).json({ error: 'paymentId and txid required' });
-    await piCall(`/payments/${paymentId}/complete`, 'POST', { txid });
-    // هنا فعل المنتج: اعتبر رسوم النشر مدفوعة
+    const paymentId = req.body.paymentId;
+    const txid = req.body.txid;
+    if (!paymentId || !txid) return res.status(400).json({ error: "paymentId and txid required" });
+    await piCall("/payments/" + paymentId + "/complete", "POST", { txid });
     return res.json({ success: true, listingActivated: true });
   } catch (e: any) {
     return res.status(500).json({ error: e.message });
@@ -42,13 +42,14 @@ export async function completePayment(req: Request, res: Response) {
 }
 
 export async function createPaymentRecord(req: Request, res: Response) {
-  // للتوافق مع الواجهة القديمة - يقبل أي productId وأي amount
-  const { amount, memo, metadata } = req.body;
-  return res.json({ success: true, amount: amount || 0.5, memo: memo || 'Listing fee', metadata: metadata || {} });
+  const amount = req.body.amount;
+  const memo = req.body.memo;
+  const metadata = req.body.metadata;
+  return res.json({ success: true, amount: amount || 0.5, memo: memo || "Listing fee", metadata: metadata || {} });
 }
 
-export default function mountPaymentsEndpoints(router: any) {
-  router.post('/approve', approvePayment);
-  router.post('/complete', completePayment);
-  router.post('/create', createPaymentRecord);
+export default function mountPaymentsEndpoints(router: Router) {
+  router.post("/approve", approvePayment);
+  router.post("/complete", completePayment);
+  router.post("/create", createPaymentRecord);
 }
