@@ -19,8 +19,9 @@ import mountNotificationEndpoints from "./handlers/notifications";
 const dbName = env.mongo_db_name;
 const mongoUri = env.mongo_uri || `mongodb://${env.mongo_host}/${dbName}`;
 const mongoClientOptions = env.mongo_uri
-  ? {}
+  ? { autoSelectFamily: false }
   : {
+      autoSelectFamily: false,
       authSource: "admin",
       auth: {
         username: env.mongo_user,
