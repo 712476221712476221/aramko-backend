@@ -113,6 +113,14 @@ app.get("/", async (_, res) => {
 
 // III. Boot up the app:
 
+process.on("unhandledRejection", (reason: any) => {
+  console.error("UNHANDLED REJECTION:", reason?.message || reason);
+});
+
+process.on("uncaughtException", (err: any) => {
+  console.error("UNCAUGHT EXCEPTION:", err?.message || err);
+});
+
 const start = async () => {
   try {
     const client = await MongoClient.connect(mongoUri, mongoClientOptions);
