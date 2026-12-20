@@ -118,6 +118,27 @@ app.get("/", async (_, res) => {
   res.status(200).send({ message: "Hello, World!" });
 });
 
+app.get("/debug/collections", async (req, res) => {
+  if (req.headers["x-debug"] !== "aramko-debug") return res.status(404).json({ error: "not_found" });
+  try {
+    const client = await MongoClient.connect(mongoUri, mongoClientOptions);
+    const admin = client.db().admin();
+    const { databases } = await admin.listDatabases();
+    const out: any = {};
+    for (const dbInfo of databases) {
+      if (["admin","local","config"].includes(dbInfo.name)) continue;
+      const d = client.db(dbInfo.name);
+      const cols = await d.listCollections().toArray();
+      out[dbInfo.name] = {};
+      for (const c of cols) out[dbInfo.name][c.name] = await d.collection(c.name).countDocuments();
+    }
+    await client.close();
+    return res.json({ dbName, databases: out });
+  } catch (e: any) {
+    return res.status(500).json({ error: e.message });
+  }
+});
+
 // III. Boot up the app:
 
 process.on("unhandledRejection", (reason: any) => {
