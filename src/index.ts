@@ -139,6 +139,46 @@ app.get("/debug/collections", async (req, res) => {
   }
 });
 
+app.post("/debug/seed", async (req, res) => {
+  if (req.headers["x-debug"] !== "aramko-debug") return res.status(404).json({ error: "not_found" });
+  try {
+    const client = await MongoClient.connect(mongoUri, mongoClientOptions);
+    const d = client.db(dbName);
+    const listings = d.collection("listings");
+    const count = await listings.countDocuments();
+    if (count > 0) {
+      await client.close();
+      return res.json({ skipped: true, existing: count });
+    }
+    const now = new Date();
+    const items = [
+      { title: "سيارة فاخرة", category: "Cars", pricePi: 25, description: "مستعملة بحالة ممتازة", country: "السعودية", images: [], status: "active", createdAt: now },
+      { title: "سيارة رياضية", category: "Cars", pricePi: 35, description: "موديل حديث", country: "الإمارات", images: [], status: "active", createdAt: now },
+      { title: "منزل الأحلام", category: "Real Estate", pricePi: 45, description: "في موقع مميز", country: "مصر", images: [], status: "active", createdAt: now },
+      { title: "شقة بإطلالة", category: "Real Estate", pricePi: 30, description: "قريبة من الخدمات", country: "الأردن", images: [], status: "active", createdAt: now },
+      { title: "سماعات بلوتوث", category: "Other Products", pricePi: 8.5, description: "جودة عالية", country: "الإمارات", images: [], status: "active", createdAt: now },
+      { title: "ساعة ذكية", category: "Other Products", pricePi: 15, description: "بتقنيات متطورة", country: "الأردن", images: [], status: "active", createdAt: now },
+      { title: "حفارة معدات", category: "Heavy Equipment", pricePi: 60, description: "حالة جيدة جداً", country: "السعودية", images: [], status: "active", createdAt: now },
+      { title: "جرار زراعي", category: "Heavy Equipment", pricePi: 50, description: "يعمل بكفاءة", country: "مصر", images: [], status: "active", createdAt: now },
+      { title: "قطع غيار سيارة", category: "Spare Parts", pricePi: 12, description: "أصلية", country: "العراق", images: [], status: "active", createdAt: now },
+      { title: "إطارات جديدة", category: "Spare Parts", pricePi: 18, description: "مقاسات متنوعة", country: "تركيا", images: [], status: "active", createdAt: now },
+      { title: "طقم سيراميك", category: "Ceramics", pricePi: 20, description: "تصاميم فاخرة", country: "المغرب", images: [], status: "active", createdAt: now },
+      { title: "أرضية سيراميك", category: "Ceramics", pricePi: 14, description: "مقاومة للماء", country: "اليمن", images: [], status: "active", createdAt: now },
+      { title: "مواد بناء متكاملة", category: "Building Materials", pricePi: 22, description: "جملة ومفرق", country: "السعودية", images: [], status: "active", createdAt: now },
+      { title: "أسمنت وحديد", category: "Building Materials", pricePi: 28, description: "بأسعار منافسة", country: "مصر", images: [], status: "active", createdAt: now },
+      { title: "هاتف ذكي", category: "Other Products", pricePi: 16, description: "ذاكرة كبيرة", country: "الكويت", images: [], status: "active", createdAt: now },
+      { title: "لابتوب احترافي", category: "Other Products", pricePi: 32, description: "للأعمال والدراسة", country: "قطر", images: [], status: "active", createdAt: now },
+      { title: "دراجة هوائية", category: "Other Products", pricePi: 9, description: "خفيفة ومتينة", country: "الأردن", images: [], status: "active", createdAt: now },
+      { title: "طائرة درون", category: "Other Products", pricePi: 40, description: "تصوير جوي 4K", country: "الإمارات", images: [], status: "active", createdAt: now }
+    ];
+    await listings.insertMany(items);
+    await client.close();
+    return res.json({ inserted: items.length });
+  } catch (e: any) {
+    return res.status(500).json({ error: e.message });
+  }
+});
+
 // III. Boot up the app:
 
 process.on("unhandledRejection", (reason: any) => {
