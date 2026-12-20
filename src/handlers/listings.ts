@@ -39,7 +39,7 @@ export default function mountListingEndpoints(router: Router) {
       const collection = req.app.locals.listingCollection;
       if (!collection) return res.status(503).json({ error: "Database not ready" });
 
-      const filter: any = { $or: [ { status: "active" }, { status: { $exists: false } } ] };
+      const filter: any = {};
       if (typeof req.query.category === "string" &&
           categories.includes(req.query.category)) {
         filter.category = req.query.category;
